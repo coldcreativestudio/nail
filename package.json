@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@upstash/redis": "^1.37.0",
+    "express": "^5.2.1"
+  }
+}
