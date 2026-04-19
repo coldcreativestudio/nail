@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar | Ianny Martins</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #D4AF37; --dark: #1A1A1A; --white: #FFFFFF; }
+        body { font-family: 'Montserrat', sans-serif; background: #F8F8F8; margin: 0; padding-top: 100px; }
+        nav { position: fixed; top: 0; width: 100%; padding: 1.5rem 5%; display: flex; justify-content: space-between; align-items: center; background: white; z-index: 100; border-bottom: 1px solid #EEE; }
+        .logo { font-family: 'Poppins'; font-weight: 700; font-size: 1.5rem; text-decoration: none; color: var(--dark); }
+        .logo span { color: var(--gold); }
+        .container { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr; gap: 3rem; padding: 2rem; }
+        .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+        .slot { background: white; padding: 1.5rem; border-radius: 16px; text-align: center; cursor: pointer; border: 1px solid #EEE; transition: 0.3s; }
+        .slot:hover, .slot.selected { border-color: var(--gold); transform: translateY(-3px); }
+        .slot.selected { background: var(--dark); color: white; border-color: var(--dark); }
+        .summary { background: white; padding: 2rem; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); height: fit-content; position: sticky; top: 120px; }
+        .btn-confirm { width: 100%; padding: 1.2rem; background: #CCC; color: white; border: none; border-radius: 12px; margin-top: 2rem; cursor: pointer; font-family: 'Poppins'; pointer-events: none; transition: 0.3s; font-size: 1rem; font-weight: 600; }
+        .btn-confirm.active { background: #25D366; pointer-events: auto; }
+        .btn-confirm.active:hover { background: #128C7E; transform: scale(1.02); }
+    </style>
+</head>
+<body>
+    <nav><a href="/" class="logo">Ianny Martins<span>.</span></a></nav>
+    <div class="container">
+        <section>
+            <h2 style="font-family: 'Poppins'; margin-bottom: 2rem;">Escolha seu horário</h2>
+            <div class="slot-grid" id="grid">
+                </div>
+        </section>
+        <aside class="summary">
+            <h3 style="font-family: 'Poppins';">Resumo</h3>
+            <div id="details" style="margin-top: 1rem; color: #666; font-size: 0.95rem;">Nenhum horário selecionado</div>
+            <button id="btn" class="btn-confirm">Confirmar no WhatsApp</button>
+        </aside>
+    </div>
+    
+    <script>
+        let selected = null;
+
+        function formatarDataBR(dataISO) {
+            const partes = dataISO.split('-');
+            if (partes.length !== 3) return dataISO;
+            return partes[2] + '/' + partes[1] + '/' + partes[0];
+        }
+
+        async function load() {
+            try {
+                const res = await fetch('/api/agenda');
+                const data = await res.json();
+                
+                if(data.length === 0) {
+                    document.getElementById('grid').innerHTML = '<p style="grid-column: 1/-1; color: #666;">Agenda indisponível no momento.</p>';
+                    return;
+                }
+
+                document.getElementById('grid').innerHTML = data.map(function(s) {
+                    const dataBR = formatarDataBR(s.data);
+                    return '<div class="slot" onclick="select(this, \\'' + s.hora + '\\', \\'' + dataBR + '\\')">' +
+                           '<div style="font-size: 0.8rem; opacity: 0.6; margin-bottom: 0.3rem;">' + dataBR + '</div>' +
+                           '<div style="font-size: 1.2rem; font-weight: 600; font-family: \\'Poppins\\';">' + s.hora + '</div></div>';
+                }).join('');
+            } catch (error) {
+                console.error('Erro ao buscar agenda:', error);
+                document.getElementById('grid').innerHTML = '<p style="grid-column: 1/-1; color: #ff4757;">Erro ao carregar os horários. Tente novamente mais tarde.</p>';
+            }
+        }
+
+        function select(el, hora, data) {
+            document.querySelectorAll('.slot').forEach(function(s) { s.classList.remove('selected'); });
+            el.classList.add('selected');
+            selected = { hora: hora, data: data };
+            
+            document.getElementById('details').innerHTML = '<div style="background: #f9f9f9; padding: 1rem; border-radius: 8px; border-left: 3px solid var(--gold);"><strong style="font-size: 1.5rem; color: var(--dark); font-family: \\'Poppins\\';">' + hora + '</strong><br>' + data + '</div>';
+            document.getElementById('btn').classList.add('active');
+        }
+
+        document.getElementById('btn').onclick = function() {
+            if (!selected) return;
+            const telefone = "5511999999999"; // Lembre-se de substituir pelo número da Ianny
+            const mensagem = "Olá! Gostaria de confirmar meu agendamento de unhas pelo site para o dia " + selected.data + " às " + selected.hora + ".";
+            const url = "https://api.whatsapp.com/send?phone=" + telefone + "&text=" + encodeURIComponent(mensagem);
+            window.open(url, '_blank');
+        };
+
+        load();
+    </script>
+</body>
+</html>
